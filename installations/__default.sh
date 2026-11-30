@@ -40,7 +40,7 @@ install() {
     PACKAGES+=("pstree")
 
     if ! command -v brew >/dev/null 2>&1; then
-      /bin/bash -c "$(curl --disable --silent --show-error --location "https://raw.githubusercontent.com/Homebrew/install/master/install.sh")"
+      /bin/bash -c "$(curl --disable --silent --show-error --location "https://raw.githubusercontent.com/Homebrew/install/master/install.sh")" </dev/tty
       source "${DOTFILES_DIR}/sources/__homebrew.sh"
     fi
 
