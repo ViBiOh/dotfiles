@@ -159,7 +159,7 @@ fi
 
 __previous_status_ps1() {
   if [[ ${?} -eq 0 ]]; then
-    printf -- "%b✔%b" "${GREEN}" "${RESET}"
+    printf -- "%b✓%b" "${GREEN}" "${RESET}"
   else
     printf -- "%bx%b" "${RED}" "${RESET}"
   fi
