@@ -42,6 +42,7 @@ max-cache-ttl 3600
 " >>"${HOME}/.gnupg/gpg-agent.conf"
   fi
 
+  echo "standard-resolver" >>~/.gnupg/dirmngr.conf
 }
 
 credentials() {

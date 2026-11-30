@@ -166,7 +166,6 @@
     ]
   },
   "model": "opus",
-  "effortLevel": "xhigh",
   "hooks": {
     "PreToolUse": [
       {
@@ -228,6 +227,7 @@
       ]
     }
   },
+  "effortLevel": "xhigh",
   "awaySummaryEnabled": false,
   "tui": "default",
   "skipWorkflowUsageWarning": true,

@@ -22,7 +22,6 @@
 	"tree_animation_enabled": false,
 	"word_wrap": true,
 	"ignored_packages": [
-		"Debugger",
 		"Vintage",
 	],
 	"file_icon_theme": "A File Icon.sublime-file-icons",

@@ -18,11 +18,18 @@ gpg_agent_start() {
   fi
 
   gpgconf --launch gpg-agent
+  gpgconf --launch dirmngr
   gpg-connect-agent updatestartuptty /bye >/dev/null
 }
 
 gpg_agent_stop() {
+  gpgconf --kill dirmngr
   gpgconf --kill gpg-agent
+}
+
+gpg_agent_restart() {
+  gpg_agent_stop
+  gpg_agent_start
 }
 
 if [[ -z ${SSH_CONNECTION:-} ]] && [[ -d ${HOME}/.gnupg ]]; then
