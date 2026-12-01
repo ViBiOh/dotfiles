@@ -42,9 +42,6 @@ DENY_PATTERNS=(
   # Terraform (running or installing it)
   '^terraform'
   '^tfenv'
-
-  # Dotenv files (.env, .env.local, ...), wherever they appear in the command
-  '(^|[ /=:"'\''])\.env(\.[A-Za-z0-9_.-]+)?($|[ /;|&<>)"'\''])'
 )
 
 for pattern in "${DENY_PATTERNS[@]}"; do
@@ -53,6 +50,25 @@ for pattern in "${DENY_PATTERNS[@]}"; do
     exit 2
   fi
 done
+
+# Dotenv files (.env, .env.local, ...), wherever they appear in the command.
+# .env.example holds no secrets, so its mentions are stripped before matching.
+DOTENV_BEFORE='(^|[ /=:"'\''])'
+DOTENV_AFTER='($|[ /;|&<>)"'\''])'
+DOTENV_EXAMPLE="${DOTENV_BEFORE}\.env\.example${DOTENV_AFTER}"
+DOTENV="${DOTENV_BEFORE}\.env(\.[A-Za-z0-9_.-]+)?${DOTENV_AFTER}"
+
+# Repeated because adjacent mentions share a separator, which a single global
+# substitution consumes once.
+WITHOUT_EXAMPLE="${NORMALIZED}"
+while [[ ${WITHOUT_EXAMPLE} =~ ${DOTENV_EXAMPLE} ]]; do
+  WITHOUT_EXAMPLE="$(printf -- '%s' "${WITHOUT_EXAMPLE}" | sed -E "s#${DOTENV_EXAMPLE}#\1\2#g")"
+done
+
+if [[ ${WITHOUT_EXAMPLE} =~ ${DOTENV} ]]; then
+  printf -- "Blocked: %s\n" "${CMD}" >&2
+  exit 2
+fi
 
 # Only a single, simple command may be auto-approved. Anything that could chain
 # or smuggle a second command (operators, command substitution, redirection,

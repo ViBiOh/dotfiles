@@ -161,13 +161,24 @@
       "Bash(tfenv*)",
       "Bash(uv pip install*)",
       "Bash(uv tool install*)",
-      "Read(**/.env)",
-      "Read(**/.env.*)"
+      "Read(**/.env)"
     ]
   },
   "model": "opus",
   "hooks": {
     "PreToolUse": [
+      {
+        "matcher": "Read|Grep",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/env-policy.sh",
+            "timeout": 10,
+            "onFailure": "block",
+            "statusMessage": "Checking dotenv read policy"
+          }
+        ]
+      },
       {
         "matcher": "Edit|Write|MultiEdit",
         "hooks": [
@@ -222,8 +233,11 @@
     "autoAllowBashIfSandboxed": false,
     "filesystem": {
       "denyRead": [
-        "**/.env",
-        "**/.env.*"
+        "/**/.env",
+        "/**/.env.*"
+      ],
+      "allowRead": [
+        "/**/.env.example"
       ]
     }
   },
