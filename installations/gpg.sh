@@ -10,6 +10,7 @@ clean() {
   SYMLINK_ONLY_CLEAN=true symlink
 
   if command -v gpgconf >/dev/null 2>&1; then
+    gpgconf --kill dirmngr
     gpgconf --kill gpg-agent
   fi
 }
