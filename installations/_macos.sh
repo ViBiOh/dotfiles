@@ -140,6 +140,22 @@ install() {
   defaults write com.apple.screencapture show-thumbnail -bool false
   defaults write com.apple.screencapture type -string "png"
 
+  # A missing hotkey falls back to its enabled default, so every unwanted one is explicitly disabled
+  local DISABLED_HOTKEY
+  for DISABLED_HOTKEY in 7 8 9 10 11 12 13 15 16 17 18 19 20 21 22 23 24 25 26 27 29 33 36 52 53 54 57 59 60 61 65 79 81 118 159 162 164 175 184 190 215 216 217 218 219 222 223 224 225 226 227 228 229 230 231 232 233 235 237 238 239 240 241 242 243 244 245 246 247 248 249 250 251 256 257 258 260; do
+    defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys -dict-add "${DISABLED_HOTKEY}" "{ enabled = 0; }"
+  done
+
+  defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys -dict-add 28 "{ enabled = 1; value = { parameters = (51, 20, 1179648); type = standard; }; }"
+  defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys -dict-add 30 "{ enabled = 1; value = { parameters = (52, 21, 1179648); type = standard; }; }"
+  defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys -dict-add 31 "{ enabled = 1; value = { parameters = (53, 23, 1179648); type = standard; }; }"
+  defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys -dict-add 32 "{ enabled = 1; value = { parameters = (65535, 103, 8388608); type = standard; }; }"
+  defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys -dict-add 34 "{ enabled = 1; value = { parameters = (65535, 103, 8519680); type = standard; }; }"
+  defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys -dict-add 64 "{ enabled = 1; value = { parameters = (32, 49, 1048576); type = standard; }; }"
+  defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys -dict-add 80 "{ enabled = 1; value = { parameters = (65535, 123, 8781824); type = standard; }; }"
+  defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys -dict-add 82 "{ enabled = 1; value = { parameters = (65535, 124, 8781824); type = standard; }; }"
+  /System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings -u
+
   defaults write com.apple.touchbar.agent PresentationModeGlobal "functionKeys"
   defaults write "Apple Global Domain" AppleInterfaceStyle "Dark"
   defaults write com.apple.menuextra.clock IsAnalo -int 1
