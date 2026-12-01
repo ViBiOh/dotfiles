@@ -192,19 +192,6 @@ stock() {
     printf -- "\n"
   fi
 
-  if command -v spark >/dev/null 2>&1; then
-    local MONTH_OUTPUT
-    if ! MONTH_OUTPUT="$(_stock_fetch "${STOCK_TICKER}" "includePrePost=false&interval=1d&range=1mo")"; then
-      return 1
-    fi
-
-    printf -- "\n1mo"
-    _stock_evolution "$(_stock_meta "${MONTH_OUTPUT}" "chartPreviousClose")" "${CURRENT_PRICE}"
-    printf -- "\n"
-
-    printf -- "%s" "${MONTH_OUTPUT}" | jq --raw-output '.chart.result[0].indicators.quote[0].open | join(",")' | spark
-  fi
-
   printf -- "\nSource: https://finance.yahoo.com/quote/%s\n" "${STOCK_TICKER}"
 }
 
