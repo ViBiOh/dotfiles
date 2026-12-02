@@ -40,6 +40,8 @@ install() {
 
   if ! command -v n >/dev/null 2>&1 && command -v npm >/dev/null 2>&1; then
     npm install --global n
+
+    source "${DOTFILES_DIR}/sources/node.sh"
   fi
 
   if command -v n >/dev/null 2>&1; then
