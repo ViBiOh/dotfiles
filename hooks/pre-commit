@@ -145,16 +145,21 @@ npm_check() {
     var_warning "cannot check node_modules lock file: npm not found. Skipping."
   fi
 
-  if [[ ${#JS_FILES[@]} -ne 0 ]]; then
-    if command -v npm >/dev/null 2>&1; then
-      var_info "Formatting Javascript files"
-      run_command npm --silent run --if-present format "${JS_FILES[@]}"
+  if [[ ${#JS_FILES[@]} -eq 0 ]]; then
+    return
+  fi
 
-      var_info "Linting Javascript files"
-      run_command npm --silent run --if-present style "${JS_FILES[@]}"
-    else
-      var_warning "cannot format and lint Javascript files: npm not found. Skipping."
-    fi
+  if ! command -v npx >/dev/null 2>&1; then
+    var_warning "cannot format and lint Javascript files: npx not found. Skipping."
+    return
+  fi
+
+  var_info "Formatting Javascript files"
+  run_command npx --quiet prettier --write "${JS_FILES[@]}"
+
+  if compgen -G "eslint.config.*" >/dev/null || compgen -G ".eslintrc*" >/dev/null || grep --quiet '"eslintConfig"' package.json; then
+    var_info "Linting Javascript files"
+    run_command npx --quiet eslint "${JS_FILES[@]}"
   fi
 }
 
