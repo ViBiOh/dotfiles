@@ -38,6 +38,10 @@ install() {
   mkdir -p "${HOME}/opt/node/lib"
   source "${DOTFILES_DIR}/sources/node.sh"
 
+  if ! command -v n >/dev/null 2>&1 && command -v npm >/dev/null 2>&1; then
+    npm install --global n
+  fi
+
   if command -v n >/dev/null 2>&1; then
     # renovate: datasource=node-version
     local NODE_VERSION="26"
