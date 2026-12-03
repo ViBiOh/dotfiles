@@ -56,7 +56,11 @@ archive_to_binary() {
 
   local ARCHIVE_PATH="${TEMP_FOLDER}/${ARCHIVE_FILENAME}.${ARCHIVE_EXTENSION}"
 
-  curl --disable --silent --show-error --location --max-time 300 --output "${ARCHIVE_PATH}" -- "${ARCHIVE_URL}"
+  if ! curl --disable --silent --show-error --location --fail --max-time 300 --output "${ARCHIVE_PATH}" -- "${ARCHIVE_URL}"; then
+    rm -rf "${TEMP_FOLDER}"
+    return 1
+  fi
+
   (
     cd "${TEMP_FOLDER}" || false
     mkdir -p "${ARCHIVE_FILENAME}"
@@ -94,8 +98,17 @@ curl_to_binary() {
   local BINARY_DESTINATION="${1:-${HOME}/opt/bin}"
   shift || true
 
-  curl --disable --silent --show-error --location --max-time 300 --output "${BINARY_DESTINATION}/${BINARY_NAME}" -- "${BINARY_URL}"
-  chmod +x "${BINARY_DESTINATION}/${BINARY_NAME}"
+  local TEMP_FOLDER
+  TEMP_FOLDER="$(mktemp -d)"
+
+  if ! curl --disable --silent --show-error --location --fail --max-time 300 --output "${TEMP_FOLDER}/${BINARY_NAME}" -- "${BINARY_URL}"; then
+    rm -rf "${TEMP_FOLDER}"
+    return 1
+  fi
+
+  chmod +x "${TEMP_FOLDER}/${BINARY_NAME}"
+  mv "${TEMP_FOLDER}/${BINARY_NAME}" "${BINARY_DESTINATION}/${BINARY_NAME}"
+  rm -rf "${TEMP_FOLDER}"
 }
 
 dmg_to_app() {
@@ -114,7 +127,10 @@ dmg_to_app() {
   local DMG_PATH
   DMG_PATH="${TEMP_FOLDER}/$(basename "${DMG_URL}")"
 
-  curl --disable --silent --show-error --location --max-time 300 --output "${DMG_PATH}" -- "${DMG_URL}"
+  if ! curl --disable --silent --show-error --location --fail --max-time 300 --output "${DMG_PATH}" -- "${DMG_URL}"; then
+    rm -rf "${TEMP_FOLDER}"
+    return 1
+  fi
 
   local MOUNT_POINT="${TEMP_FOLDER}/mount"
   hdiutil attach "${DMG_PATH}" -nobrowse -quiet -mountpoint "${MOUNT_POINT}"
