@@ -19,9 +19,6 @@ DENY_PATTERNS=(
   '^bzl (build|run|test)'
   '^BZL_'
 
-  # GitHub CLI
-  '^gh '
-
   # Git mutations
   '^git (add|am|apply|branch|checkout|cherry-pick|clone|commit|config|filter-branch|gc|init|merge|mv|prune|pull|push|rebase|remote|reset|restore|revert|rm|stash|submodule|switch|tag|update-ref|worktree)'
 
@@ -50,6 +47,18 @@ for pattern in "${DENY_PATTERNS[@]}"; do
     exit 2
   fi
 done
+
+# GitHub CLI, only read only subcommands. `gh api` sends a GET unless a method,
+# a field or an input body is given, and graphql can carry mutations.
+GH_READ_ONLY='^gh (api|issue (list|status|view)|label list|pr (checks|diff|list|status|view)|release (list|view)|repo view|run (list|view|watch)|search|workflow (list|view))( |$)'
+GH_API_WRITE='^gh api (graphql|.* (-X|--method|-f|-F|--field|--raw-field|--input))'
+
+if [[ ${NORMALIZED} =~ ^gh( |$) ]]; then
+  if [[ ! ${NORMALIZED} =~ ${GH_READ_ONLY} || ${NORMALIZED} =~ ${GH_API_WRITE} ]]; then
+    printf -- "Blocked: %s\n" "${CMD}" >&2
+    exit 2
+  fi
+fi
 
 # Dotenv files (.env, .env.local, ...), wherever they appear in the command.
 # .env.example holds no secrets, so its mentions are stripped before matching.
@@ -86,6 +95,7 @@ ALLOW_PATTERNS=(
   '^cat'
   '^cd'
   '^find'
+  "${GH_READ_ONLY}"
   '^git diff'
   '^go (build|doc|generate|test|vet)'
   '^gofumpt'
