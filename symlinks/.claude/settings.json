@@ -271,5 +271,6 @@
   "awaySummaryEnabled": false,
   "tui": "default",
   "skipWorkflowUsageWarning": true,
-  "theme": "dark"
+  "theme": "dark",
+  "verbose": false
 }
