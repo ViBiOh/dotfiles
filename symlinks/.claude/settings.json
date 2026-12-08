@@ -269,6 +269,7 @@
   },
   "effortLevel": "xhigh",
   "awaySummaryEnabled": false,
+  "outputStyle": "Concise",
   "tui": "default",
   "skipWorkflowUsageWarning": true,
   "theme": "dark",
