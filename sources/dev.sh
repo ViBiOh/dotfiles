@@ -148,6 +148,17 @@ stock() {
     printf " %b%s%s%b" "${_EVOLUTION_COLOR}" "${_EVOLUTION_SIGN}" "${EVOLUTION_PERCENT%00}%" "${RESET}"
   }
 
+  _stock_duration() {
+    local DURATION_HOURS="$((${1} / 3600))"
+    local DURATION_MINUTES="$((${1} % 3600 / 60))"
+
+    if [[ ${DURATION_HOURS} -ge 24 ]]; then
+      printf -- "%dd%dh" "$((DURATION_HOURS / 24))" "$((DURATION_HOURS % 24))"
+    else
+      printf -- "%dh%02dm" "${DURATION_HOURS}" "${DURATION_MINUTES}"
+    fi
+  }
+
   _stock_quote() {
     printf -- "%b%s%b %s %s" "${YELLOW}" "${2}" "${RESET}" "$(_stock_meta "${1}" "regularMarketPrice")" "$(_stock_meta "${1}" "currency")"
     _stock_evolution "$(_stock_meta "${1}" "previousClose")" "$(_stock_meta "${1}" "regularMarketPrice")"
@@ -178,6 +189,14 @@ stock() {
   if [[ ${CURRENT_TIMESTAMP} -lt ${REGULAR_START} ]] || [[ ${CURRENT_TIMESTAMP} -gt ${REGULAR_END} ]] && [[ ${PREMARKET_PRICE:-} != "null" ]]; then
     printf -- " | Pre %s" "${PREMARKET_PRICE}"
     _stock_evolution "${CURRENT_PRICE}" "${PREMARKET_PRICE}"
+  fi
+
+  if [[ ${CURRENT_TIMESTAMP} -lt ${REGULAR_START} ]]; then
+    printf -- " | opens in %s" "$(_stock_duration "$((REGULAR_START - CURRENT_TIMESTAMP))")"
+  elif [[ ${CURRENT_TIMESTAMP} -lt ${REGULAR_END} ]]; then
+    printf -- " | closes in %s" "$(_stock_duration "$((REGULAR_END - CURRENT_TIMESTAMP))")"
+  else
+    printf -- " | closed for %s" "$(_stock_duration "$((CURRENT_TIMESTAMP - REGULAR_END))")"
   fi
 
   printf -- "\n"
