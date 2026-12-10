@@ -116,14 +116,6 @@
       "Bash(docker update*)",
       "Bash(docker volume*)",
       "Bash(docker-compose*)",
-      "Bash(gh api graphql*)",
-      "Bash(gh api * -X*)",
-      "Bash(gh api * --method*)",
-      "Bash(gh api * -f*)",
-      "Bash(gh api * -F*)",
-      "Bash(gh api * --field*)",
-      "Bash(gh api * --raw-field*)",
-      "Bash(gh api * --input*)",
       "Bash(git add*)",
       "Bash(git am*)",
       "Bash(git apply*)",
@@ -202,6 +194,18 @@
             "timeout": 10,
             "onFailure": "block",
             "statusMessage": "Checking dotenv read policy"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/gh-api-policy.py",
+            "timeout": 10,
+            "onFailure": "block",
+            "statusMessage": "Checking gh api read-only policy"
           }
         ]
       },
