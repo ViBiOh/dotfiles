@@ -25,6 +25,7 @@ I primarily use AI agents for:
 - Focus on writing code and running tests only
 - After completing work, I'll handle all git operations myself
 - When comparing changes on the current branch against the default branch, always use `origin/<default_branch>` (e.g. `git diff origin/main...HEAD`) instead of the local `<default_branch>` ref to avoid picking up unrelated local commits as noise
+- When suggesting a commit message, the title must follow [Conventional Commits](https://www.conventionalcommits.org) (e.g. `feat: ...`, `fix(scope): ...`, `chore(deps): ...`)
 
 ## Docker
 
