@@ -29,8 +29,6 @@ install() {
 
   if package_exists "n"; then
     packages_install "n"
-  elif package_exists "node"; then
-    packages_install "node"
   elif package_exists "nodejs"; then
     packages_install "nodejs"
   fi
