@@ -183,6 +183,7 @@
     ]
   },
   "model": "opus",
+  "includeGitInstructions": false,
   "hooks": {
     "PreToolUse": [
       {
@@ -249,6 +250,12 @@
             "command": "~/.claude/hooks/go-lint.sh",
             "timeout": 600,
             "statusMessage": "Linting edited Go packages"
+          },
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/reply-dashes-check.py",
+            "timeout": 10,
+            "statusMessage": "Checking reply for dashes"
           }
         ]
       }
