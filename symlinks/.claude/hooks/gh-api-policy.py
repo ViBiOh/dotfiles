@@ -2,10 +2,10 @@
 import json
 import os
 import re
-import shlex
 import sys
 
-SHELL_OPERATORS = set(";&|()\n")
+from shell_tokens import is_operator, tokenize
+
 FIELD_FLAGS = {"-f", "-F", "--field", "--raw-field"}
 FILE_FIELD_FLAGS = {"-F", "--field"}
 WRITE_FLAGS = FIELD_FLAGS | {"-X", "--method", "--input"}
@@ -29,25 +29,18 @@ GRAPHQL_IGNORED = re.compile(r'"""[\s\S]*?"""|"(?:\\.|[^"\\\n])*"|#[^\n]*')
 GRAPHQL_WRITE = re.compile(r"\b(?:mutation|subscription)\b")
 
 
-def tokenize(command):
-    # Unquoted newlines separate commands, so they are lexed as operators once line continuations are joined.
-    lexer = shlex.shlex(command.replace("\\\n", " "), posix=True, punctuation_chars=";&|()\n")
-    lexer.whitespace = " \t\r"
-    lexer.whitespace_split = True
-
-    return list(lexer)
-
-
 def gh_api_calls(tokens):
     calls = []
     current = None
 
     for index, token in enumerate(tokens):
-        if set(token) <= SHELL_OPERATORS:
+        if is_operator(token):
             current = None
         elif current is not None:
             current.append(token)
-        elif token == "api" and index > 0 and os.path.basename(tokens[index - 1]) == "gh":
+        elif (
+            token == "api" and index > 0 and os.path.basename(tokens[index - 1]) == "gh"
+        ):
             current = []
             calls.append(current)
 
@@ -109,7 +102,9 @@ def graphql_violation(command, flags, cwd):
             return f"gh api graphql query cannot be read: {error}"
 
         if GRAPHQL_WRITE.search(GRAPHQL_IGNORED.sub(" ", query)):
-            return "gh api graphql is read-only, mutations and subscriptions are blocked"
+            return (
+                "gh api graphql is read-only, mutations and subscriptions are blocked"
+            )
 
     return None
 
