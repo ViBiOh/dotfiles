@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 
+add_to_path "${HOME}/opt/node/bin"
+
 if command -v n >/dev/null 2>&1; then
   export N_PREFIX="${HOME}/opt"
 fi
@@ -8,7 +10,6 @@ if ! command -v node >/dev/null 2>&1; then
   return
 fi
 
-add_to_path "${HOME}/opt/node/bin"
 alias npmi='npm install --ignore-scripts'
 
 npm_headless_login() {
