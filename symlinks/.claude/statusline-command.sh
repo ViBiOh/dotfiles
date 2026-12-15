@@ -14,8 +14,15 @@ BAR=""
 
 PROJECT_DIR=$(printf "%s" "${input}" | jq -r '.workspace.project_dir // .cwd')
 
+MODEL=$(printf "%s" "${input}" | jq -r '.model.display_name')
+EFFORT=$(printf "%s" "${input}" | jq -r '.effort.level // empty')
+
+if [[ -n ${EFFORT} ]]; then
+  MODEL="${MODEL} (${EFFORT})"
+fi
+
 printf "\033[32m%s\033[0m \033[34m%s\033[0m %s \033[33m%s\033[0m" \
   "${PROJECT_DIR##*/}" \
-  "$(printf "%s" "${input}" | jq -r '.model.display_name')" \
+  "${MODEL}" \
   "${BAR}" \
   "$(printf "%s" "${input}" | jq -r '(.cost.total_cost_usd // 0) | . * 10000 | round | . / 10000' | awk '{printf "$%.2f", $1}')"
