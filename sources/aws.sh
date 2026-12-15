@@ -10,13 +10,8 @@ if [[ -n ${AWS_CLI_BINARY:-} ]]; then
   declare AWS_EXEC_ACCOUNT
 
   aws_exec() {
-    if [[ -z ${AWS_ACCOUNTS:-} ]]; then
-      "${AWS_CLI_BINARY}" "${@}"
-      return
-    fi
-
     if [[ -z ${AWS_EXEC_ACCOUNT:-} ]]; then
-      AWS_EXEC_ACCOUNT="$(printf -- "%s\n" "${AWS_ACCOUNTS[@]}" | fzf --height=20 --ansi --reverse --select-1 --prompt "Profile: ")"
+      AWS_EXEC_ACCOUNT="$(yq -r -p ini 'keys[] | sub("^profile ", "")' "${HOME}/.aws/config" | fzf --height=20 --ansi --reverse --select-1 --prompt "Profile: ")"
     fi
 
     if [[ -n ${AWS_EXEC_ACCOUNT:-} ]]; then
