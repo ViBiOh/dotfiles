@@ -95,6 +95,7 @@ All Go rules live in `~/.config/skills/go-review/SKILL.md`. These rules are mand
 - **Formatting**: After writing or modifying any `.md` file, always run `prettier --prose-wrap=never --write` on it
 - **Links**: Never put backticks inside markdown link text (e.g. ``[`foo`](url)``). Jira does not render that syntax. Use plain text instead: `[foo](url)`.
 - **Prose wrapping**: Never manually hard-wrap prose lines. Write paragraphs as single continuous lines and let the editor or renderer handle wrapping.
+- **Diagrams**: An image is worth 1000 words. When writing documentation, illustrate architecture, flows, sequences, and data structures with a diagram, either ASCII art in a code block or an SVG image, instead of long prose.
 
 ## Comments
 
