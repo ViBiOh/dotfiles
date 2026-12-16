@@ -5,6 +5,7 @@
     "DISABLE_ERROR_REPORTING": "1",
     "DISABLE_TELEMETRY": "1"
   },
+  "includeGitInstructions": false,
   "permissions": {
     "allow": [
       "Bash(cargo test *)",
@@ -154,7 +155,6 @@
     ]
   },
   "model": "opus",
-  "includeGitInstructions": false,
   "hooks": {
     "PreToolUse": [
       {
@@ -243,6 +243,7 @@
     "type": "command",
     "command": "bash ~/.claude/statusline-command.sh"
   },
+  "outputStyle": "Concise",
   "sandbox": {
     "enabled": true,
     "autoAllowBashIfSandboxed": false,
@@ -258,9 +259,13 @@
   },
   "effortLevel": "xhigh",
   "awaySummaryEnabled": false,
-  "outputStyle": "Concise",
   "tui": "default",
   "skipWorkflowUsageWarning": true,
   "theme": "dark",
-  "verbose": false
+  "verbose": false,
+  "modelSettings": {
+    "claude-opus-5-5": {
+      "effortLevel": "xhigh"
+    }
+  }
 }
