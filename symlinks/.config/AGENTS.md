@@ -135,3 +135,4 @@ When asked to review a pull request, a Confluence page, a Jira ticket, or any si
 - No time estimates
 - Focus on technical accuracy over validation
 - Use code references with file:line format when discussing specific code
+- Always tag code blocks with their language. Shell commands the user may run use `bash` (never `console` or no tag), one runnable block per action
