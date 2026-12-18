@@ -14,6 +14,10 @@ fix_profile() {
   rm -rf "${HOME}/.profile" "${HOME}/.zprofile" "${HOME}/.zshrc"
 }
 
+macos_shortcuts_export() {
+  defaults export com.apple.symbolichotkeys - >"${DOTFILES_SOURCES_DIR}/../tools/macos/symbolichotkeys.plist"
+}
+
 macos_start() {
   fix_spotlight
   fix_profile
