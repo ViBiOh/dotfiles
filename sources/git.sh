@@ -20,10 +20,12 @@ fi
 # https://www.git-tower.com/blog/git-performance/
 git_large_repos() {
   git config index.threads true
+  git update-index --index-version 4
   git config feature.manyFiles true
   git config core.fsmonitor true
   git config fetch.writeCommitGraph true
   git commit-graph write --reachable
+  git update-index --really-refresh
 }
 
 git_large_repos_status() {
