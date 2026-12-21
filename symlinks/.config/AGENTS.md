@@ -25,7 +25,7 @@ I primarily use AI agents for:
 - Focus on writing code and running tests only
 - After completing work, I'll handle all git operations myself
 - When comparing changes on the current branch against the default branch, always use `origin/<default_branch>` (e.g. `git diff origin/main...HEAD`) instead of the local `<default_branch>` ref to avoid picking up unrelated local commits as noise
-- When suggesting a commit message, the title must follow [Conventional Commits](https://www.conventionalcommits.org) (e.g. `feat: ...`, `fix(scope): ...`, `chore(deps): ...`)
+- When suggesting a commit message, the title must follow [Conventional Commits](https://www.conventionalcommits.org) (e.g. `feat: ...`, `fix(scope): ...`, `chore(deps): ...`) and be at most 70 characters, type and scope included. Shorten the wording rather than drop the prefix
 
 ## Docker
 
@@ -108,6 +108,8 @@ All Go rules live in `~/.config/skills/go-review/SKILL.md`. These rules are mand
 
 - Variables must have at least 3 characters; exceptions: `a`, `b` when identity is irrelevant (e.g. swap), `i`, `j`, `k` for index-based loops, and single-letter names established by language convention (e.g. `t` for `*testing.T` in Go, `r`/`w` for request/response in HTTP handlers)
 - Avoid over-engineering, keep solutions simple and focused
+- Ship the plain native solution first (e.g. a `title` attribute for a tooltip). When it misbehaves, gather evidence (devtools, another browser or window) before adding code on a hypothesis
+- In URLs and port forwards, use `127.0.0.1`, never `localhost`, and give SSH forwards an explicit bind address (`ssh -L 127.0.0.1:<port>:...`, `LocalForward 127.0.0.1:<port> ...`): it skips DNS, and a forward without a bind address can be exposed to the network by `GatewayPorts`
 - Don't add features beyond what was requested
 - Only add error handling for scenarios that can actually occur
 - Prefer editing existing files over creating new ones
