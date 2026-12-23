@@ -67,7 +67,8 @@ def explored_roots(md_path, payload):
     """Git repos the session actually explored, which are the only valid link targets."""
     roots, seen_dirs = [], set()
     starts = [os.path.dirname(md_path), payload.get("cwd", "")]
-    for path in [*starts, *transcript_paths(payload.get("transcript_path", ""))]:
+    provided = [path for path in payload.get("explored_paths", []) if isinstance(path, str)]
+    for path in [*starts, *provided, *transcript_paths(payload.get("transcript_path", ""))]:
         directory = path if os.path.isdir(path) else os.path.dirname(path)
         if not directory or directory in seen_dirs or not os.path.isdir(directory):
             continue

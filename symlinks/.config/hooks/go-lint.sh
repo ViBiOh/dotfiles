@@ -2,7 +2,8 @@
 
 set -o nounset -o pipefail
 
-readonly CONFIG="${HOME}/.claude/skills/go-review/golangci.yml"
+SCRIPT_DIR="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+readonly CONFIG="${SCRIPT_DIR}/../skills/go-review/golangci.yml"
 
 # Only the edits since the last user prompt, so a finished Go task is not linted again on every later turn.
 readonly EDITED_GO_FILES='
@@ -114,10 +115,22 @@ stop() {
     return 0
   fi
 
-  local transcript
-  transcript="$(printf '%s' "${input}" | jq --raw-output '.transcript_path // empty')"
+  local files=""
 
-  if [[ -z ${transcript} ]] || [[ ! -r ${transcript} ]]; then
+  if printf '%s' "${input}" | jq --exit-status 'has("edited_files")' >/dev/null 2>&1; then
+    files="$(printf '%s' "${input}" | jq --raw-output '.edited_files[]? // empty' | sort --unique)"
+  else
+    local transcript
+    transcript="$(printf '%s' "${input}" | jq --raw-output '.transcript_path // empty')"
+
+    if [[ -z ${transcript} ]] || [[ ! -r ${transcript} ]]; then
+      return 0
+    fi
+
+    files="$(jq --slurp --raw-output "${EDITED_GO_FILES}" "${transcript}" 2>/dev/null | sort --unique)"
+  fi
+
+  if [[ -z ${files} ]]; then
     return 0
   fi
 
@@ -128,7 +141,7 @@ stop() {
     if is_lintable "${file}"; then
       dirs+=("$(dirname "${file}")")
     fi
-  done < <(jq --slurp --raw-output "${EDITED_GO_FILES}" "${transcript}" 2>/dev/null | sort --unique)
+  done <<<"${files}"
 
   if [[ ${#dirs[@]} -eq 0 ]]; then
     return 0
