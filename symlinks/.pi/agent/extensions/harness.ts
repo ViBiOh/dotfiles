@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { existsSync, realpathSync } from "node:fs";
+import { realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -21,13 +21,6 @@ interface HookResult {
 }
 
 function resolveHooksDir(): string {
-  const currentDir = dirname(fileURLToPath(import.meta.url));
-  const agentHooksDir = resolve(currentDir, "../hooks");
-
-  if (existsSync(agentHooksDir)) {
-    return agentHooksDir;
-  }
-
   return resolve(dirname(realpathSync(fileURLToPath(import.meta.url))), "../../../.config/hooks");
 }
 

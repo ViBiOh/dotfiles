@@ -5,7 +5,6 @@ set -o nounset -o pipefail -o errexit
 symlink() {
   symlink_home ".config/AGENTS.md" ".pi/agent/AGENTS.md"
   symlink_home ".config/skills" ".pi/agent/skills"
-  symlink_home ".config/hooks" ".pi/agent/hooks"
 
   symlink_home ".pi/agent/agents/go-reviewer.md"
   symlink_home ".pi/agent/extensions/harness.ts"
