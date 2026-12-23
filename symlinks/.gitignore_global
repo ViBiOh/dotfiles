@@ -101,3 +101,11 @@ profile.out
 
 **/.claude/settings.local.json
 **/.claude/.cc-writes/
+**/.crush/
+
+#--------#
+# Python #
+#--------#
+
+__pycache__
+.ruff_cache/
