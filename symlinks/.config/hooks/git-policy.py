@@ -1,50 +1,49 @@
 #!/usr/bin/env python3
-import json
-import os
 import re
 import shlex
 import subprocess
-import sys
 
-from shell_tokens import is_operator, strip_heredocs, tokenize
+from shell_tokens import calls, run_policy, tokenize
 
-MUTATING_SUBCOMMANDS = {
-    "add",
-    "am",
-    "apply",
-    "checkout",
-    "checkout-index",
-    "cherry-pick",
-    "clone",
-    "commit",
-    "commit-graph",
-    "commit-tree",
-    "filter-branch",
-    "gc",
-    "init",
-    "merge",
-    "merge-file",
-    "merge-index",
-    "merge-octopus",
-    "merge-one-file",
-    "merge-ours",
-    "merge-recursive",
-    "merge-resolve",
-    "merge-subtree",
-    "merge-tree",
-    "mergetool",
-    "mv",
-    "prune",
-    "prune-packed",
-    "pull",
-    "push",
-    "rebase",
-    "reset",
-    "restore",
-    "revert",
-    "rm",
-    "switch",
-    "update-ref",
+# Allowlist, so a mutating subcommand missing from it is blocked rather than let through.
+READ_ONLY_SUBCOMMANDS = {
+    "annotate",
+    "blame",
+    "cat-file",
+    "check-attr",
+    "check-ignore",
+    "check-mailmap",
+    "check-ref-format",
+    "cherry",
+    "count-objects",
+    "describe",
+    "diff",
+    "diff-files",
+    "diff-index",
+    "diff-tree",
+    "fetch",
+    "for-each-ref",
+    "grep",
+    "help",
+    "log",
+    "ls-files",
+    "ls-remote",
+    "ls-tree",
+    "merge-base",
+    "name-rev",
+    "range-diff",
+    "rev-list",
+    "rev-parse",
+    "shortlog",
+    "show",
+    "show-branch",
+    "show-ref",
+    "status",
+    "var",
+    "verify-commit",
+    "verify-tag",
+    "version",
+    "whatchanged",
 }
 
 FLAG = "flag"
@@ -144,12 +143,22 @@ CONFIG_FLAGS = dict.fromkeys(CONFIG_READ_ACTIONS, FLAG) | {
     "--worktree": FLAG,
 }
 
+REFLOG_WRITE_SUBCOMMANDS = {"delete", "drop", "expire"}
+
 REMOTE_FLAGS = {
     "-n": FLAG,
     "-v": FLAG,
     "--all": FLAG,
     "--push": FLAG,
     "--verbose": FLAG,
+}
+
+SYMBOLIC_REF_FLAGS = {
+    "-q": FLAG,
+    "--no-recurse": FLAG,
+    "--quiet": FLAG,
+    "--recurse": FLAG,
+    "--short": FLAG,
 }
 
 TAG_FLAGS = {
@@ -185,16 +194,6 @@ TAG_READ_FLAGS = {
     "--no-merged",
     "--points-at",
     "--verify",
-}
-
-HINTS = {
-    "branch": "list (no name, or --list, --contains, --merged, --points-at) or --show-current",
-    "config": "list, get, --get*, --list, or a single key",
-    "remote": "no subcommand, show or get-url",
-    "stash": "list or show",
-    "submodule": "status or summary",
-    "tag": "list (no name, or --list, -n, --contains, --merged, --points-at) or --verify",
-    "worktree": "list",
 }
 
 COMMAND_HINT = re.compile(r"\bgit\b")
@@ -257,10 +256,17 @@ def branch_allowed(args):
 def config_allowed(args):
     flags, positionals = parse(args, CONFIG_FLAGS)
 
-    if args and args[0] in ("get", "list"):
+    if positionals[:1] in (["get"], ["list"]):
         return True
 
-    return bool(flags & CONFIG_READ_ACTIONS) or len(positionals) <= 1
+    # A single `section.key` is a read, a dotless word is a subcommand such as `edit` or `unset`.
+    single_key = len(positionals) == 1 and "." in positionals[0]
+
+    return bool(flags & CONFIG_READ_ACTIONS) or not positionals or single_key
+
+
+def reflog_allowed(args):
+    return not args or args[0] not in REFLOG_WRITE_SUBCOMMANDS
 
 
 def remote_allowed(args):
@@ -279,6 +285,12 @@ def submodule_allowed(args):
     return subcommand in (None, "status", "summary")
 
 
+def symbolic_ref_allowed(args):
+    _, positionals = parse(args, SYMBOLIC_REF_FLAGS)
+
+    return len(positionals) <= 1
+
+
 def tag_allowed(args):
     flags, positionals = parse(args, TAG_FLAGS)
 
@@ -290,30 +302,22 @@ def worktree_allowed(args):
 
 
 RULES = {
-    "branch": branch_allowed,
-    "config": config_allowed,
-    "remote": remote_allowed,
-    "stash": stash_allowed,
-    "submodule": submodule_allowed,
-    "tag": tag_allowed,
-    "worktree": worktree_allowed,
+    "branch": (
+        branch_allowed,
+        "list (no name, or --list, --contains, --merged, --points-at) or --show-current",
+    ),
+    "config": (config_allowed, "list, get, --get*, --list, or a single key"),
+    "reflog": (reflog_allowed, "show, exists or a ref"),
+    "remote": (remote_allowed, "no subcommand, show or get-url"),
+    "stash": (stash_allowed, "list or show"),
+    "submodule": (submodule_allowed, "status or summary"),
+    "symbolic-ref": (symbolic_ref_allowed, "a single ref to read"),
+    "tag": (
+        tag_allowed,
+        "list (no name, or --list, -n, --contains, --merged, --points-at) or --verify",
+    ),
+    "worktree": (worktree_allowed, "list"),
 }
-
-
-def git_calls(tokens):
-    calls = []
-    current = None
-
-    for token in tokens:
-        if is_operator(token):
-            current = None
-        elif current is not None:
-            current.append(token)
-        elif os.path.basename(token) == "git":
-            current = []
-            calls.append(current)
-
-    return calls
 
 
 def split_subcommand(args):
@@ -355,7 +359,7 @@ def alias_violation(global_args, name, rest, cwd, depth):
         return f"git {name} cannot be checked for an alias: {error}"
 
     if alias is None:
-        return None
+        return f"git {name} is not known to be read-only"
 
     if depth >= MAX_ALIAS_DEPTH:
         return f"git alias {name} expands too deeply to be inspected"
@@ -378,34 +382,32 @@ def alias_violation(global_args, name, rest, cwd, depth):
 
 def call_violation(args, cwd, depth):
     global_args, subcommand, rest = split_subcommand(args)
-    if subcommand is None:
+    if subcommand is None or subcommand in READ_ONLY_SUBCOMMANDS:
         return None
 
-    if subcommand in MUTATING_SUBCOMMANDS:
-        return f"git {subcommand} changes repository state"
-
-    rule = RULES.get(subcommand)
-    if rule is None:
+    if subcommand not in RULES:
         return alias_violation(global_args, subcommand, rest, cwd, depth)
+
+    rule, hint = RULES[subcommand]
 
     try:
         allowed = rule(rest)
     except UnknownFlagError as error:
-        return f"git {subcommand} {error} is not known to be read-only, allowed forms: {HINTS[subcommand]}"
+        return f"git {subcommand} {error} is not known to be read-only, allowed forms: {hint}"
 
     if not allowed:
-        return f"git {subcommand} is read-only, allowed forms: {HINTS[subcommand]}"
+        return f"git {subcommand} is read-only, allowed forms: {hint}"
 
     return None
 
 
 def violation(command, cwd, depth=0):
     try:
-        tokens = tokenize(strip_heredocs(command))
+        tokens = tokenize(command)
     except ValueError as error:
         return f"git command cannot be parsed: {error}"
 
-    for args in git_calls(tokens):
+    for args in calls(tokens, "git"):
         reason = call_violation(args, cwd, depth)
         if reason:
             return reason
@@ -413,18 +415,5 @@ def violation(command, cwd, depth=0):
     return None
 
 
-def main():
-    payload = json.load(sys.stdin)
-    command = payload.get("tool_input", {}).get("command", "")
-
-    if not COMMAND_HINT.search(command):
-        return
-
-    reason = violation(command, payload.get("cwd", os.getcwd()))
-    if reason:
-        print(f"Blocked: {reason}", file=sys.stderr)
-        sys.exit(2)
-
-
 if __name__ == "__main__":
-    main()
+    run_policy(COMMAND_HINT, violation)

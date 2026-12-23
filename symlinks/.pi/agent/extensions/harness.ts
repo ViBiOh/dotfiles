@@ -286,27 +286,6 @@ function parseJsonBlockReason(stdout: string): string | null {
   return null;
 }
 
-function parseAdditionalContext(stdout: string): string | null {
-  const trimmed = stdout.trim();
-  if (!trimmed) {
-    return null;
-  }
-
-  try {
-    const parsed = JSON.parse(trimmed) as {
-      hookSpecificOutput?: { additionalContext?: string };
-    };
-    const context = parsed.hookSpecificOutput?.additionalContext;
-    if (typeof context === "string" && context.length > 0) {
-      return context;
-    }
-  } catch {
-    return null;
-  }
-
-  return null;
-}
-
 export default function (pi: ExtensionAPI) {
   let goLintCheckedOnSettle = false;
   let dashRetryCount = 0;
@@ -325,22 +304,27 @@ export default function (pi: ExtensionAPI) {
       isToolCallEventType("find", event) ||
       isToolCallEventType("ls", event)
     ) {
+      const toolInput: Record<string, string> = {};
+
       const rawPath = event.input.path;
       if (typeof rawPath === "string" && rawPath.length > 0) {
-        const target = resolveToolPath(rawPath, ctx.cwd);
-        const result = await runHook(
-          "env-policy.sh",
-          { tool_input: { file_path: target, path: target } },
-          10_000,
-          ctx.signal,
-        );
+        toolInput.path = resolveToolPath(rawPath, ctx.cwd);
+      }
 
-        if (result.code !== 0) {
-          return {
-            block: true,
-            reason: result.stderr.trim() || `Blocked: ${target}`,
-          };
-        }
+      if (isToolCallEventType("grep", event) && event.input.glob) {
+        toolInput.glob = event.input.glob;
+      }
+
+      if (Object.keys(toolInput).length === 0) {
+        return;
+      }
+
+      const result = await runHook("env-policy.sh", { tool_input: toolInput }, 10_000, ctx.signal);
+      if (result.code !== 0) {
+        return {
+          block: true,
+          reason: result.stderr.trim() || "Blocked by env-policy.sh",
+        };
       }
 
       return;
@@ -394,11 +378,16 @@ export default function (pi: ExtensionAPI) {
     const target = resolveToolPath(rawPath, ctx.cwd);
 
     if (target.endsWith(".md")) {
+      const toolInput: Record<string, unknown> = { file_path: target };
+      if (Array.isArray(event.input.edits)) {
+        toolInput.new_strings = event.input.edits.map((edit) => edit.newText);
+      }
+
       const exploredPaths = collectExploredPaths(ctx.sessionManager.getBranch(), ctx.cwd);
       const result = await runHook(
-        "md-refs-check.py",
+        "markdown-check.py",
         {
-          tool_input: { file_path: target },
+          tool_input: toolInput,
           cwd: ctx.cwd,
           explored_paths: exploredPaths,
         },
@@ -431,13 +420,6 @@ export default function (pi: ExtensionAPI) {
         return {
           content: [...event.content, { type: "text", text: `\n${result.stderr.trim()}` }],
           isError: true,
-        };
-      }
-
-      const additionalContext = parseAdditionalContext(result.stdout);
-      if (additionalContext) {
-        return {
-          content: [...event.content, { type: "text", text: `\n${additionalContext}` }],
         };
       }
     }

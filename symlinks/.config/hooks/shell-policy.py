@@ -3,7 +3,7 @@ import json
 import os
 import sys
 
-from shell_tokens import is_operator, strip_heredocs, tokenize
+from shell_tokens import is_operator, tokenize
 
 ALWAYS_BLOCKED = {
     "bazel": "Bazel is forbidden, use the native build tooling instead",
@@ -199,7 +199,21 @@ WRAPPER_VALUE_FLAGS = {
     "nice": {"-n", "--adjustment"},
     "sudo": {"-C", "-D", "-R", "-T", "-U", "-g", "-h", "-p", "-r", "-t", "-u"},
     "timeout": {"-k", "--kill-after", "-s", "--signal"},
-    "xargs": {"-E", "-I", "-L", "-P", "-R", "-S", "-a", "-d", "-e", "-i", "-l", "-n", "-s"},
+    "xargs": {
+        "-E",
+        "-I",
+        "-L",
+        "-P",
+        "-R",
+        "-S",
+        "-a",
+        "-d",
+        "-e",
+        "-i",
+        "-l",
+        "-n",
+        "-s",
+    },
 }
 
 
@@ -208,8 +222,10 @@ def is_env_assignment(token):
         return False
 
     name, _, _ = token.partition("=")
-    return bool(name) and (name[0].isalpha() or name[0] == "_") and all(
-        char.isalnum() or char == "_" for char in name
+    return (
+        bool(name)
+        and (name[0].isalpha() or name[0] == "_")
+        and all(char.isalnum() or char == "_" for char in name)
     )
 
 
@@ -411,7 +427,7 @@ def check_command(tokens):
 
 def violation(command):
     try:
-        tokens = tokenize(strip_heredocs(command))
+        tokens = tokenize(command)
     except ValueError as error:
         return f"shell command cannot be parsed: {error}"
 

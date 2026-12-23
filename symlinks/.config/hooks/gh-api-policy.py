@@ -1,50 +1,40 @@
 #!/usr/bin/env python3
-import json
 import os
 import re
-import sys
 
-from shell_tokens import is_operator, tokenize
+from shell_tokens import calls, run_policy, tokenize
 
 FIELD_FLAGS = {"-f", "-F", "--field", "--raw-field"}
 FILE_FIELD_FLAGS = {"-F", "--field"}
-WRITE_FLAGS = FIELD_FLAGS | {"-X", "--method", "--input"}
-VALUE_FLAGS = WRITE_FLAGS | {
-    "-H",
-    "--header",
-    "--hostname",
-    "-q",
-    "--jq",
-    "-t",
-    "--template",
-    "--cache",
-    "-p",
-    "--preview",
-}
+METHOD_FLAGS = {"-X", "--method"}
+VALUE_FLAGS = (
+    FIELD_FLAGS
+    | METHOD_FLAGS
+    | {
+        "--input",
+        "-H",
+        "--header",
+        "--hostname",
+        "-q",
+        "--jq",
+        "-t",
+        "--template",
+        "--cache",
+        "-p",
+        "--preview",
+    }
+)
 SHORT_VALUE_FLAG = re.compile(r"-[fFXHqtp].+")
-# Command substitution and heredocs build the query at runtime, so the hook cannot see it.
-UNINSPECTABLE = re.compile(r"\$\(|`|<<")
+# Command substitution builds the query at runtime, so the hook cannot see it.
+UNINSPECTABLE = re.compile(r"\$\(|`")
 # A single alternation scanned left to right, so a `#` inside a string is not taken for a comment.
 GRAPHQL_IGNORED = re.compile(r'"""[\s\S]*?"""|"(?:\\.|[^"\\\n])*"|#[^\n]*')
 GRAPHQL_WRITE = re.compile(r"\b(?:mutation|subscription)\b")
+COMMAND_HINT = re.compile(r"\bgh\b")
 
 
-def gh_api_calls(tokens):
-    calls = []
-    current = None
-
-    for index, token in enumerate(tokens):
-        if is_operator(token):
-            current = None
-        elif current is not None:
-            current.append(token)
-        elif (
-            token == "api" and index > 0 and os.path.basename(tokens[index - 1]) == "gh"
-        ):
-            current = []
-            calls.append(current)
-
-    return calls
+def api_calls(tokens):
+    return [args[1:] for args in calls(tokens, "gh") if args[:1] == ["api"]]
 
 
 def parse(args):
@@ -85,9 +75,11 @@ def read_query(name, value, cwd):
         return handle.read()
 
 
-def graphql_violation(command, flags, cwd):
-    if UNINSPECTABLE.search(command):
-        return "gh api graphql query built with command substitution or heredoc cannot be inspected"
+def graphql_violation(args, flags, cwd):
+    if any(UNINSPECTABLE.search(arg) for arg in args):
+        return (
+            "gh api graphql query built with command substitution cannot be inspected"
+        )
 
     if any(name == "--input" for name, _ in flags):
         return "gh api graphql --input cannot be inspected"
@@ -109,41 +101,45 @@ def graphql_violation(command, flags, cwd):
     return None
 
 
+def rest_violation(flags):
+    names = {name for name, _ in flags}
+    if "--input" in names:
+        return "gh api REST calls are read-only, --input sends a request body"
+
+    # gh keeps the last method given, like any repeated flag.
+    methods = [value.upper() for name, value in flags if name in METHOD_FLAGS]
+    method = methods[-1] if methods else None
+
+    if method not in (None, "GET"):
+        return (
+            f"gh api REST calls are read-only, {method or 'an empty method'} is blocked"
+        )
+
+    if method is None and names & FIELD_FLAGS:
+        return "gh api fields switch the request to POST, add -X GET to send them as query parameters"
+
+    return None
+
+
 def violation(command, cwd):
     try:
         tokens = tokenize(command)
     except ValueError as error:
         return f"gh api command cannot be parsed: {error}"
 
-    for args in gh_api_calls(tokens):
+    for args in api_calls(tokens):
         endpoint, flags = parse(args)
 
         if endpoint == "graphql":
-            reason = graphql_violation(command, flags, cwd)
-            if reason:
-                return reason
+            reason = graphql_violation(args, flags, cwd)
+        else:
+            reason = rest_violation(flags)
 
-            continue
-
-        writes = sorted({name for name, _ in flags if name in WRITE_FLAGS})
-        if writes:
-            return f"gh api REST calls are read-only, remove {', '.join(writes)}"
+        if reason:
+            return reason
 
     return None
 
 
-def main():
-    payload = json.load(sys.stdin)
-    command = payload.get("tool_input", {}).get("command", "")
-
-    if "api" not in command:
-        return
-
-    reason = violation(command, payload.get("cwd", os.getcwd()))
-    if reason:
-        print(f"Blocked: {reason}", file=sys.stderr)
-        sys.exit(2)
-
-
 if __name__ == "__main__":
-    main()
+    run_policy(COMMAND_HINT, violation)

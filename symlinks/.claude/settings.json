@@ -125,7 +125,7 @@
         ]
       },
       {
-        "matcher": "Edit|Write|MultiEdit",
+        "matcher": "Edit|Write",
         "hooks": [
           {
             "type": "command",
@@ -139,11 +139,11 @@
     ],
     "PostToolUse": [
       {
-        "matcher": "Edit|Write|MultiEdit",
+        "matcher": "Edit|Write",
         "hooks": [
           {
             "type": "command",
-            "command": "~/.claude/hooks/md-refs-check.py",
+            "command": "~/.claude/hooks/markdown-check.py",
             "timeout": 60,
             "statusMessage": "Checking markdown guidelines"
           },
@@ -173,6 +173,18 @@
           }
         ]
       }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/go-lint.sh",
+            "timeout": 600,
+            "statusMessage": "Linting Go packages edited by the subagent"
+          }
+        ]
+      }
     ]
   },
   "statusLine": {
@@ -198,10 +210,5 @@
   "tui": "default",
   "skipWorkflowUsageWarning": true,
   "theme": "dark",
-  "verbose": false,
-  "modelSettings": {
-    "claude-opus-5-5": {
-      "effortLevel": "xhigh"
-    }
-  }
+  "verbose": false
 }

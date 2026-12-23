@@ -3,39 +3,24 @@ import json
 import re
 import sys
 
-FENCE = re.compile(r"^\s*(```|~~~)")
+from markdown_prose import prose_lines, strip_inline_code
+
 TABLE_SEPARATOR = re.compile(r"^(?=.*\|)(?=.*-)[\s|:-]+$")
 HORIZONTAL_RULE = re.compile(r"^\s*([-*_])(\s*\1){2,}\s*$")
 LIST_BULLET = re.compile(r"^\s*(?:>\s*)*[-*+]\s+")
-INLINE_CODE = re.compile(r"(`+).+?\1")
 LINK_TARGET = re.compile(r"\]\([^)]*\)")
 URL = re.compile(r"<?https?://\S+")
 PUNCTUATION_DASH = re.compile(r"[–—]|--|(?:^|\s)-(?:\s|$)")
 
 
-def prose_lines(message):
-    fence = None
-    for line in message.splitlines():
-        marker = FENCE.match(line)
-        if marker:
-            if fence is None:
-                fence = marker.group(1)
-            elif marker.group(1) == fence:
-                fence = None
-
-            continue
-
-        if fence or TABLE_SEPARATOR.match(line) or HORIZONTAL_RULE.match(line):
-            continue
-
-        yield line
-
-
 def offending_lines(message):
     offending = []
-    for line in prose_lines(message):
+    for _, line in prose_lines(message):
+        if TABLE_SEPARATOR.match(line) or HORIZONTAL_RULE.match(line):
+            continue
+
         prose = LIST_BULLET.sub("", line, count=1)
-        prose = INLINE_CODE.sub("", prose)
+        prose = strip_inline_code(prose)
         prose = LINK_TARGET.sub("]", prose)
         prose = URL.sub("", prose)
         if PUNCTUATION_DASH.search(prose):

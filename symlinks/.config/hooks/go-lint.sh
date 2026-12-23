@@ -11,7 +11,7 @@ readonly EDITED_GO_FILES='
   | .[$start:][]
   | (.message.content? // [])
   | if type == "array" then .[] else empty end
-  | select(.type == "tool_use" and (.name == "Edit" or .name == "Write" or .name == "MultiEdit"))
+  | select(.type == "tool_use" and (.name == "Edit" or .name == "Write"))
   | (.input.file_path // "")
   | select(endswith(".go"))
 '
@@ -84,50 +84,46 @@ post_tool_use() {
   local input="${1}"
 
   local file
-  file="$(printf '%s' "${input}" | jq --raw-output '.tool_input.file_path // empty')"
+  file="$(jq --raw-output '.tool_input.file_path // empty' <<<"${input}")"
 
   if ! is_lintable "${file}"; then
     return 0
   fi
 
-  local output
-  output="$(lint_dir "$(dirname "${file}")")"
-  local status="${?}"
+  local findings
+  findings="$(lint_dir "$(dirname "${file}")")"
 
-  if [[ ${status} -eq 1 ]]; then
-    printf 'golangci-lint with the go-review config found issues, fix every one of them:\n%s\n' "${output}" >&2
-    return 2
+  # Compile errors are expected between two edits, the stop hook reports the ones that remain.
+  if [[ ${?} -ne 1 ]]; then
+    return 0
   fi
 
-  if [[ ${status} -eq 2 ]]; then
-    jq --null-input --arg context "golangci-lint ignored: ${output}. State in the final report that the linter was ignored for this package." \
-      '{hookSpecificOutput: {hookEventName: "PostToolUse", additionalContext: $context}}'
-  fi
-
-  return 0
+  printf 'golangci-lint with the go-review config found issues, fix every one of them:\n%s\n' "${findings}" >&2
+  return 2
 }
 
 stop() {
   local input="${1}"
 
-  # A second stop in a row means the findings could not be fixed, let the report explain them instead of looping.
-  if [[ $(printf '%s' "${input}" | jq --raw-output '.stop_hook_active // false') == "true" ]]; then
+  # A second stop in a row means the problems could not be fixed, let the report explain them instead of looping.
+  if [[ $(jq --raw-output '.stop_hook_active // false' <<<"${input}") == "true" ]]; then
     return 0
   fi
 
   local files=""
 
-  if printf '%s' "${input}" | jq --exit-status 'has("edited_files")' >/dev/null 2>&1; then
-    files="$(printf '%s' "${input}" | jq --raw-output '.edited_files[]? // empty' | sort --unique)"
+  if jq --exit-status 'has("edited_files")' <<<"${input}" >/dev/null 2>&1; then
+    files="$(jq --raw-output '.edited_files[]? // empty' <<<"${input}")"
   else
+    # A subagent's edits are only in its own transcript.
     local transcript
-    transcript="$(printf '%s' "${input}" | jq --raw-output '.transcript_path // empty')"
+    transcript="$(jq --raw-output '.agent_transcript_path // .transcript_path // empty' <<<"${input}")"
 
     if [[ -z ${transcript} ]] || [[ ! -r ${transcript} ]]; then
       return 0
     fi
 
-    files="$(jq --slurp --raw-output "${EDITED_GO_FILES}" "${transcript}" 2>/dev/null | sort --unique)"
+    files="$(jq --slurp --raw-output "${EDITED_GO_FILES}" "${transcript}" 2>/dev/null)"
   fi
 
   if [[ -z ${files} ]]; then
@@ -147,20 +143,18 @@ stop() {
     return 0
   fi
 
-  local findings=""
+  local problems=""
   local dir
+  local output
 
   while IFS= read -r dir; do
-    local output
-    output="$(lint_dir "${dir}")"
-
-    if [[ ${?} -eq 1 ]]; then
-      findings+="${output}"$'\n'
+    if ! output="$(lint_dir "${dir}")"; then
+      problems+="${output}"$'\n'
     fi
   done < <(printf '%s\n' "${dirs[@]}" | sort --unique)
 
-  if [[ -n ${findings} ]]; then
-    jq --null-input --arg reason "golangci-lint with the go-review config still reports issues, fix every one of them before finishing:"$'\n'"${findings}" \
+  if [[ -n ${problems} ]]; then
+    jq --null-input --arg reason "golangci-lint with the go-review config did not pass. Fix every finding before finishing. For a package that cannot be linted, fix it or state in the final report that the linter was ignored for it:"$'\n'"${problems}" \
       '{decision: "block", reason: $reason}'
   fi
 
@@ -171,14 +165,11 @@ main() {
   local input
   input="$(cat)"
 
-  local event
-  event="$(printf '%s' "${input}" | jq --raw-output '.hook_event_name // empty')"
-
-  case "${event}" in
+  case "$(jq --raw-output '.hook_event_name // empty' <<<"${input}")" in
     PostToolUse)
       post_tool_use "${input}"
       ;;
-    Stop)
+    Stop | SubagentStop)
       stop "${input}"
       ;;
   esac
