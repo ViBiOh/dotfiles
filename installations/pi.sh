@@ -15,6 +15,22 @@ clean() {
   SYMLINK_ONLY_CLEAN=true symlink
 }
 
+install() {
+  symlink
+
+  if command -v npm >/dev/null 2>&1; then
+    npm install --ignore-scripts --global "@earendil-works/pi-coding-agent"
+  fi
+
+  if command -v pi >/dev/null 2>&1; then
+    pi install "npm:pi-subagents"
+    pi install "npm:@juicesharp/rpiv-ask-user-question"
+    pi install "npm:@getpipher/vision"
+  fi
+
+  configure_settings
+}
+
 configure_settings() {
   if ! command -v jq >/dev/null 2>&1; then
     return
@@ -39,20 +55,4 @@ configure_settings() {
   ' "${settings_file}" >"${tmp_file}"
 
   mv "${tmp_file}" "${settings_file}"
-}
-
-install() {
-  symlink
-
-  if command -v npm >/dev/null 2>&1; then
-    npm install --ignore-scripts --global "@earendil-works/pi-coding-agent"
-  fi
-
-  if command -v pi >/dev/null 2>&1; then
-    pi install "npm:pi-subagents"
-    pi install "npm:@juicesharp/rpiv-ask-user-question"
-    pi install "npm:@getpipher/vision"
-  fi
-
-  configure_settings
 }
