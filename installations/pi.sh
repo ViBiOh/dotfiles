@@ -30,28 +30,37 @@ install() {
   configure_settings
 }
 
-configure_settings() {
-  if ! command -v jq >/dev/null 2>&1; then
-    return
-  fi
+jq_in_place() {
+  local target_file="${1}"
+  shift
 
-  local settings_file="${HOME}/.pi/agent/settings.json"
-  local harness_path="${HOME}/.pi/agent/extensions/harness.ts"
+  mkdir -p "$(dirname "${target_file}")"
 
-  mkdir -p "$(dirname "${settings_file}")"
-
-  if [[ ! -f ${settings_file} ]]; then
-    printf '{}\n' >"${settings_file}"
+  if [[ ! -f ${target_file} ]]; then
+    printf '{}\n' >"${target_file}"
   fi
 
   local tmp_file
   tmp_file="$(mktemp)"
 
-  jq --arg harness "${harness_path}" '
+  jq "${@}" "${target_file}" >"${tmp_file}"
+  mv "${tmp_file}" "${target_file}"
+}
+
+configure_settings() {
+  if ! command -v jq >/dev/null 2>&1; then
+    return
+  fi
+
+  # shellcheck disable=SC2016
+  jq_in_place "${HOME}/.pi/agent/settings.json" --arg harness "${HOME}/.pi/agent/extensions/harness.ts" '
     .subagents = ((.subagents // {})
       | .defaultInheritGlobalContext = true
       | .defaultSubagentOnlyExtensions = (((.defaultSubagentOnlyExtensions // []) + [$harness]) | unique))
-  ' "${settings_file}" >"${tmp_file}"
+  '
 
-  mv "${tmp_file}" "${settings_file}"
+  jq_in_place "${HOME}/.pi/agent/vision.json" '
+    .provider = "anthropic"
+    | .model = "claude-opus-5-6"
+  '
 }
