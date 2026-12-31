@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 backup() {
-  local BACKUP_PASSPHRASE="${1:-$(pass_get "infra/backup" "aes")}"
+  local BACKUP_PASSPHRASE="${1}"
 
   tar -czf - . | pv | gpg --symmetric --cipher-algo AES256 --batch --passphrase-fd 3 3< <(printf -- '%s' "${BACKUP_PASSPHRASE}") >"$(basename "$(pwd)").tar.gz.gpg"
 }
@@ -23,7 +23,7 @@ backup_all() {
 
 backup_restore() {
   local BASE_FILENAME="${1:-backup}"
-  local BACKUP_PASSPHRASE="${2:-$(pass_get "infra/backup" "aes")}"
+  local BACKUP_PASSPHRASE="${2}"
 
   mkdir "${BASE_FILENAME}"
   gpg --decrypt --batch --passphrase-fd 3 "${BASE_FILENAME}.tar.gz.gpg" 3< <(printf -- '%s' "${BACKUP_PASSPHRASE}") | pv | tar -xz -C "${BASE_FILENAME}" -
@@ -70,7 +70,7 @@ backup_rclone_over_sftp() {
     return
   fi
 
-  var_read CURRENT_FOLDER "${PWD}"
+  var_read CURRENT_FOLDER "/opt/immich/library"
 
   if var_confirm "Backup ${SOURCE_NAME}:${CURRENT_FOLDER} folder to ${REMOTE_NAME}"; then
     rclone sync \
